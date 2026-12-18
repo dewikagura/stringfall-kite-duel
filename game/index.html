@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRINGFALL — Kite-String Duel</title>
+<style>
+  :root{
+    --ink:#fff7e8; --dim:#d8c9ff; --panel:rgba(24,16,52,.82); --panel2:rgba(38,24,78,.9);
+    --gold:#ffc94d; --teal:#2ee6c8; --blue:#4da3ff; --ember:#ff7a45; --dust:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b1038;color:var(--ink);
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+  #sky{position:fixed;inset:0;background:
+    radial-gradient(900px 480px at 78% 8%,rgba(255,150,90,.55),transparent 60%),
+    radial-gradient(700px 500px at 12% 20%,rgba(90,60,200,.5),transparent 65%),
+    linear-gradient(180deg,#2a1660 0%,#5b2a86 34%,#b84a7d 58%,#ff9a5c 78%,#3a1c5e 100%)}
+  .cloud{position:absolute;border-radius:999px;background:rgba(255,220,240,.16);filter:blur(2px)}
+  #roofs{position:fixed;left:0;right:0;bottom:0;height:120px;pointer-events:none}
+  #app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:14px 20px}
+  h1.logo{font-size:64px;margin:0;letter-spacing:3px;text-shadow:0 4px 0 #7a2a6d,0 10px 28px rgba(0,0,0,.5)}
+  .hook{font-size:21px;color:#ffe9c9;max-width:760px;line-height:1.35}
+  .btn{background:linear-gradient(180deg,#ffd166,#ff9a3d);color:#4a1e00;border:0;border-radius:14px;
+    padding:13px 30px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 6px 0 #a8541c,0 12px 24px rgba(0,0,0,.4)}
+  .btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a8541c}
+  .btn.ghost{background:var(--panel2);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.45);font-size:16px;padding:10px 20px}
+  .panel{background:var(--panel);border:2px solid rgba(255,201,77,.45);border-radius:18px;padding:16px 20px;
+    box-shadow:0 16px 40px rgba(0,0,0,.45);backdrop-filter:blur(3px)}
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+  .ladder{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .rung{background:var(--panel2);border:2px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 14px;min-width:128px}
+  .rung b{display:block;font-size:17px}.rung span{color:var(--dim);font-size:13px}
+  .rung.done{border-color:var(--teal)} .rung.now{border-color:var(--gold);box-shadow:0 0 18px rgba(255,201,77,.5)}
+  .howto{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:980px}
+  .howto div{background:rgba(20,12,46,.75);border-radius:14px;padding:10px 14px;font-size:15px;max-width:300px;text-align:left}
+  .howto b{color:var(--gold)}
+  /* duel table */
+  #topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .fighter{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:8px 16px 8px 10px;
+    border:2px solid rgba(255,255,255,.22);min-width:340px}
+  .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:30px;
+    background:radial-gradient(circle at 35% 30%,#ffe9c9,#ff9a5c 70%);border:3px solid #fff3}
+  .fighter .name{font-weight:800;font-size:19px}
+  .bar{width:210px;height:16px;background:rgba(0,0,0,.5);border-radius:99px;overflow:hidden;border:1px solid #fff5}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff5c7a,#ffc94d);transition:width .5s}
+  .bar.alt i{background:linear-gradient(90deg,#2ee6c8,#4da3ff)}
+  .nums{font-size:14px;color:#ffe9c9;white-space:nowrap}
+  #mid{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:0}
+  .kitewrap{width:300px;text-align:center;position:relative}
+  .kite{width:150px;height:190px;margin:0 auto;clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);
+    display:grid;place-items:center;font-size:54px;animation:bob 3.2s ease-in-out infinite;
+    filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+  .kite.player{background:linear-gradient(160deg,#2ee6c8,#1b7fd4 60%,#5b2a86)}
+  .kite.rival{background:linear-gradient(160deg,#ff7a45,#d43d6d 60%,#5b2a86);animation-delay:-1.4s}
+  .kite.fall{animation:fall 1.6s ease-in forwards}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-16px) rotate(3deg)}}
+  @keyframes fall{to{transform:translateY(260px) rotate(140deg);opacity:.15}}
+  .tail{font-size:22px;letter-spacing:6px}
+  #arena{text-align:center;max-width:430px}
+  #gust{display:inline-block;background:var(--panel2);border:2px solid var(--gold);border-radius:99px;
+    padding:8px 20px;font-size:19px;font-weight:800}
+  #intent{margin-top:10px;background:rgba(90,16,40,.85);border:2px solid #ff7a9a;border-radius:14px;padding:9px 16px;font-size:17px}
+  #log{margin-top:10px;background:rgba(16,10,38,.78);border-radius:14px;padding:10px 16px;font-size:16px;min-height:48px;color:#ffe9c9}
+  .combo{color:var(--gold);font-weight:800}
+  #handzone{display:flex;align-items:flex-end;gap:14px}
+  #hand{flex:1;display:flex;justify-content:center;gap:12px;min-height:200px}
+  .card{width:148px;height:196px;border-radius:16px;padding:10px;cursor:pointer;position:relative;color:#241040;
+    background:linear-gradient(180deg,#fff8ea,#ffe3b3);border:3px solid #fff;
+    box-shadow:0 12px 24px rgba(0,0,0,.5);transition:transform .16s,box-shadow .16s;animation:deal .45s both}
+  .card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}
+  .card:nth-child(4){animation-delay:.18s}.card:nth-child(5){animation-delay:.24s}
+  @keyframes deal{from{transform:translateY(90px) rotate(6deg);opacity:0}}
+  .card:hover,.card.sel{transform:translateY(-18px) rotate(-1deg);box-shadow:0 22px 34px rgba(0,0,0,.55),0 0 0 3px var(--gold)}
+  .card.hint{box-shadow:0 12px 24px rgba(0,0,0,.5),0 0 0 4px var(--teal)}
+  .card.cant{opacity:.45;cursor:not-allowed}
+  .card .band{border-radius:10px;color:#fff;font-weight:800;padding:4px 8px;font-size:14px;display:flex;justify-content:space-between}
+  .card .icon{font-size:52px;text-align:center;line-height:1.15}
+  .card .cname{font-weight:900;font-size:17px;text-align:center;line-height:1.1;min-height:38px}
+  .card .kind{text-align:center;font-weight:800;letter-spacing:1px;font-size:13px}
+  .card .text{text-align:center;font-size:13.5px;line-height:1.25;margin-top:4px}
+  .cost{position:absolute;top:-12px;left:-12px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#bffcf0,#12b5a5);color:#04332e;font-weight:900;font-size:20px;border:3px solid #fff}
+  .power{position:absolute;bottom:-12px;right:-10px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 35% 30%,#ffe9c9,#ff7a45);color:#4a1e00;font-weight:900;font-size:20px;border:3px solid #fff}
+  .back{width:74px;height:104px;border-radius:12px;display:inline-grid;place-items:center;font-size:34px;margin-left:-26px;
+    background:repeating-linear-gradient(45deg,#5b2a86 0 10px,#7a2a6d 10px 20px);border:3px solid #ffd166;
+    box-shadow:0 8px 16px rgba(0,0,0,.5);transform:rotate(4deg)}
+  .back:first-child{margin-left:0}
+  #side{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:190px}
+  .pile{background:var(--panel);border-radius:14px;padding:10px;text-align:center;font-size:15px;border:2px solid rgba(255,255,255,.2)}
+  .pile b{font-size:24px;display:block}
+  .boons{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .boon{width:220px;cursor:pointer;text-align:center}
+  .boon:hover{transform:translateY(-6px)} .boon .icon{font-size:48px}
+  .big{font-size:56px;margin:0;text-shadow:0 4px 0 #7a2a6d,0 10px 26px rgba(0,0,0,.5)}
+  .keys{color:var(--dim);font-size:14px}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<svg id="roofs" viewBox="0 0 1280 120" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 120 V70 L90 70 L130 40 L210 40 L250 78 L360 78 L410 34 L520 34 L560 84 L700 84 L750 46 L860 46 L900 76 L1030 76 L1080 30 L1180 30 L1220 66 L1280 66 V120 Z" fill="#241040"/>
+  <g fill="#ffc94d" opacity=".85">
+    <rect x="150" y="58" width="14" height="18"/><rect x="440" y="52" width="14" height="18"/>
+    <rect x="790" y="62" width="14" height="18"/><rect x="1110" y="48" width="14" height="18"/>
+    <rect x="300" y="92" width="12" height="15"/><rect x="640" y="96" width="12" height="15"/>
+    <rect x="960" y="92" width="12" height="15"/>
+  </g>
+</svg>
+<main id="app" aria-label="STRINGFALL kite-string duel card game"></main>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
